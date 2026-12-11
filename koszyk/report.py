@@ -6,7 +6,9 @@ import json
 from dataclasses import asdict, dataclass
 from statistics import median
 
+from .config import LEAFLET_CATEGORY
 from .models import Offer
+from .pepper import Deal
 from .storage import Storage
 
 
@@ -23,6 +25,8 @@ def find_drops(storage: Storage, min_percent: float = 10.0, categories: set[str]
     for offer in storage.latest_per_product():
         if categories and offer.category not in categories:
             continue
+        if offer.category == LEAFLET_CATEGORY and not categories:
+            continue  # leaflet offers have their own command: `koszyk gazetki`
 
         # 1) The shop itself states a "was" price.
         if offer.discount_percent is not None and offer.discount_percent >= min_percent:
@@ -69,3 +73,19 @@ def as_json(drops: list[Drop]) -> str:
         ensure_ascii=False,
         indent=2,
     )
+
+
+def format_leaflet_offer(o: Offer) -> str:
+    price = _fmt_price(o.price, o.currency)
+    if o.regular_price:
+        price += f" (było {_fmt_price(o.regular_price, o.currency)}, -{o.discount_percent:g}%)".replace(".", ",")
+    dates = ""
+    if o.valid_from or o.valid_until:
+        dates = f"  {o.valid_from or '…'} – {o.valid_until or '…'}"
+    return f"{price:<38} {o.source:<10} {o.name}{dates}"
+
+
+def format_deal(d: Deal) -> str:
+    when = d.published[:10] if d.published else "          "
+    price = _fmt_price(d.price, "PLN") if d.price is not None else "?"
+    return f"{when}  {price:>11}  {d.shop or '-':<10} {d.title}\n{'':<36}{d.link}"
