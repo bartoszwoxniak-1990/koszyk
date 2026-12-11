@@ -1,0 +1,30 @@
+# Skopiuj do config.toml i wpisz własne produkty.
+# config.toml jest w .gitignore – twoja lista zostaje u ciebie.
+
+[ustawienia]
+# Przedstaw się uczciwie; możesz dopisać kontakt.
+user_agent = "koszyk/0.1 (prywatny tracker cen)"
+# Odstęp między zapytaniami do tego samego sklepu (sekundy). Nie zmniejszaj poniżej kilku.
+opoznienie_s = 5
+# Od jakiej obniżki (%) produkt trafia do raportu.
+prog_procent = 10
+# Plik bazy SQLite z historią cen.
+baza = "dane/ceny.db"
+
+# Każdy produkt to adres strony produktu w sklepie internetowym.
+# parser = "jsonld" działa ze stronami, które publikują dane schema.org (większość dużych e-sklepów).
+
+[[produkty]]
+url = "https://sklep.example/produkt/kawa-ziarnista-1kg"
+sklep = "Sklep A"
+kategoria = "kawa"
+
+[[produkty]]
+url = "https://sklep.example/produkt/oliwa-extra-virgin-500ml"
+sklep = "Sklep A"
+kategoria = "tluszcze"
+
+[[produkty]]
+url = "https://inny-sklep.example/p/plyn-do-naczyn-1l"
+sklep = "Sklep B"
+kategoria = "chemia"

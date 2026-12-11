@@ -1,0 +1,12 @@
+# Twoje dane i lista produktów zostają lokalnie
+config.toml
+dane/
+*.db
+raport*.txt
+raport*.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
