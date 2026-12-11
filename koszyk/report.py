@@ -8,6 +8,7 @@ from statistics import median
 
 from .config import LEAFLET_CATEGORY
 from .models import Offer
+from .pepper import Deal
 from .storage import Storage
 
 
@@ -82,3 +83,9 @@ def format_leaflet_offer(o: Offer) -> str:
     if o.valid_from or o.valid_until:
         dates = f"  {o.valid_from or '…'} – {o.valid_until or '…'}"
     return f"{price:<38} {o.source:<10} {o.name}{dates}"
+
+
+def format_deal(d: Deal) -> str:
+    when = d.published[:10] if d.published else "          "
+    price = _fmt_price(d.price, "PLN") if d.price is not None else "?"
+    return f"{when}  {price:>11}  {d.shop or '-':<10} {d.title}\n{'':<36}{d.link}"

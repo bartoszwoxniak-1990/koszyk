@@ -4,6 +4,7 @@ dane/
 *.db
 raport*.txt
 raport*.json
+okazje*.txt
 
 # Python
 __pycache__/

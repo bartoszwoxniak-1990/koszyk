@@ -34,6 +34,11 @@ url = "https://inny-sklep.example/p/plyn-do-naczyn-1l"
 sklep = "Sklep B"
 kategoria = "chemia"
 
+# Okazje z kanałów RSS (polecenie `python -m koszyk okazje`).
+# Domyślnie kanał wszystkich nowych okazji z Pepper.pl. Szukane frazy biorą się z `szukaj` wyżej.
+[okazje]
+kanaly = ["https://www.pepper.pl/rss/wszystkie"]
+
 # Gazetki: strony z ofertą tygodnia sieci (polecenie `python -m koszyk gazetki`).
 # Wklej adres strony, na której sieć pokazuje promocje jako listę produktów
 # (otwórz ją w przeglądarce i skopiuj adres z paska). Nie wklejaj linku do PDF-a.

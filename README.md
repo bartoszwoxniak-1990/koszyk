@@ -45,7 +45,35 @@ Przykładowy raport:
 | `python -m koszyk sprawdz [-k KATEGORIA]` | pobiera ceny i zapisuje je w bazie |
 | `python -m koszyk raport [-k KATEGORIA] [--prog 15] [--json]` | lista obniżek |
 | `python -m koszyk gazetki [-s FRAZA] [--sklep NAZWA] [--z-bazy] [--json]` | oferty tygodnia sieci pasujące do szukanych fraz |
+| `python -m koszyk okazje [-s FRAZA] [--sklep NAZWA] [--dni 7] [--z-bazy] [--json]` | okazje z kanałów RSS (domyślnie Pepper.pl) |
 | `python -m koszyk historia URL` | historia cen jednego produktu |
+
+### Okazje (Pepper.pl i inne kanały RSS)
+
+`okazje` czyta kanał RSS, który Pepper.pl udostępnia dla czytników, zapisuje nowe
+okazje w bazie i pokazuje te z ostatnich dni, których tytuł pasuje do fraz z `szukaj`:
+
+```bash
+python -m koszyk okazje                          # frazy z configu, ostatnie 7 dni
+python -m koszyk okazje -s "jack daniel*" --dni 30
+python -m koszyk okazje --sklep Biedronka --sklep Lidl
+```
+
+```
+2026-12-10     79,99 zł  Biedronka  Whisky Jack Daniels 1l 79,99 zł przy zakupie 2 szt.
+                                    https://www.pepper.pl/promocje/...
+```
+
+Kanał zawiera tylko najnowsze wpisy, więc żeby nic nie przegapić, uruchamiaj
+`okazje` kilka razy dziennie (np. co 2 godziny z crona). Okazje zbierają się w bazie,
+a powtórki nie są zapisywane drugi raz. Nie odpytuj kanału częściej niż co 30 minut.
+Własne kanały (inne serwisy z RSS) dopisujesz w `[okazje] kanaly`.
+
+Cron, co 2 godziny między 8 a 22:
+
+```
+0 8-22/2 * * * cd /sciezka/do/koszyk && python3 -m koszyk okazje > okazje.txt 2>&1
+```
 
 ### Gazetki
 

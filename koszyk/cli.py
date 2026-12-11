@@ -1,4 +1,4 @@
-"""Command line: `koszyk sprawdz`, `koszyk raport`, `koszyk gazetki`, `koszyk historia URL`."""
+"""Command line: `koszyk sprawdz`, `koszyk raport`, `koszyk gazetki`, `koszyk okazje`, `koszyk historia URL`."""
 
 from __future__ import annotations
 
@@ -6,13 +6,14 @@ import argparse
 import json
 import sys
 from dataclasses import asdict
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from . import config as config_mod
 from .fetch import Fetcher
 from .parsers import PARSERS
 from .models import now_iso
-from .report import as_json, as_text, find_drops, format_leaflet_offer
+from .pepper import parse_feed
+from .report import as_json, as_text, find_drops, format_deal, format_leaflet_offer
 from .szukaj import matcher, normalize
 from .storage import Storage
 
@@ -84,6 +85,38 @@ def cmd_leaflets(cfg: config_mod.Settings, args: argparse.Namespace) -> int:
     return 1 if errors and not found else 0
 
 
+def cmd_deals(cfg: config_mod.Settings, args: argparse.Namespace) -> int:
+    store = Storage(cfg.database)
+    errors = 0
+    if not args.z_bazy:
+        fetcher = Fetcher(cfg.user_agent, delay_s=cfg.delay_s)
+        new = 0
+        for feed in cfg.feeds:
+            try:
+                new += store.save_deals(parse_feed(fetcher.get(feed), feed))
+            except Exception as exc:  # network, robots.txt, HTTP, broken XML
+                print(f"! {feed}: {exc}", file=sys.stderr)
+                errors += 1
+        print(f"Nowych okazji: {new}, błędów: {errors}.\n", file=sys.stderr)
+
+    since = (datetime.now(timezone.utc) - timedelta(days=args.dni)).replace(microsecond=0).isoformat()
+    match = matcher(args.szukaj if args.szukaj else cfg.search)
+    shops = {normalize(s) for s in args.sklep or []}
+    found = [
+        d for d in store.deals_since(since)
+        if match(d.title) is not None and (not shops or normalize(d.shop) in shops)
+    ]
+    store.close()
+
+    if args.json:
+        print(json.dumps([asdict(d) for d in found], ensure_ascii=False, indent=2))
+    elif not found:
+        print(f"Brak okazji z ostatnich {args.dni} dni pasujących do szukanych fraz.")
+    else:
+        print("\n".join(format_deal(d) for d in found))
+    return 1 if errors and not found else 0
+
+
 def cmd_report(cfg: config_mod.Settings, args: argparse.Namespace) -> int:
     store = Storage(cfg.database)
     threshold = args.prog if args.prog is not None else cfg.min_percent
@@ -124,6 +157,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--z-bazy", action="store_true", help="nie pobieraj, pokaż ostatnio zapisane oferty")
     p.add_argument("--json", action="store_true", help="wynik jako JSON")
     p.set_defaults(func=cmd_leaflets)
+
+    p = sub.add_parser("okazje", help="okazje z kanałów RSS (domyślnie Pepper.pl) pasujące do szukanych fraz")
+    p.add_argument("-s", "--szukaj", action="append",
+                   help="szukana fraza, np. gin albo 'wódk*' (można powtórzyć; nadpisuje config)")
+    p.add_argument("--sklep", action="append", help="tylko ten sklep, np. Biedronka (można powtórzyć)")
+    p.add_argument("--dni", type=int, default=7, help="z ilu ostatnich dni (domyślnie 7)")
+    p.add_argument("--z-bazy", action="store_true", help="nie pobieraj, pokaż zapisane okazje")
+    p.add_argument("--json", action="store_true", help="wynik jako JSON")
+    p.set_defaults(func=cmd_deals)
 
     p = sub.add_parser("historia", help="historia cen jednego produktu")
     p.add_argument("url")

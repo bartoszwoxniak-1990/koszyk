@@ -6,6 +6,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .pepper import DEFAULT_FEEDS
+
 
 LEAFLET_CATEGORY = "gazetka"
 
@@ -27,6 +29,7 @@ class Settings:
     products: list[Product] = field(default_factory=list)
     leaflets: list[Product] = field(default_factory=list)  # [[gazetki]]: weekly offer pages
     search: list[str] = field(default_factory=list)  # [ustawienia] szukaj
+    feeds: list[str] = field(default_factory=list)  # [okazje] kanaly
 
 
 def load(path: str | Path) -> Settings:
@@ -50,6 +53,7 @@ def load(path: str | Path) -> Settings:
                 parser=p.get("parser", "jsonld"),
             )
         )
+    settings.feeds = [str(u) for u in raw.get("okazje", {}).get("kanaly", DEFAULT_FEEDS)]
     for p in raw.get("gazetki", []):
         settings.leaflets.append(
             Product(

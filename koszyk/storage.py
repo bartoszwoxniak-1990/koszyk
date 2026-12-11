@@ -5,7 +5,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from .models import Offer
+from .models import Offer, now_iso
+from .pepper import Deal
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS prices (
@@ -22,6 +23,17 @@ CREATE TABLE IF NOT EXISTS prices (
     fetched_at    TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_prices_url_time ON prices(url, fetched_at);
+CREATE TABLE IF NOT EXISTS deals (
+    guid        TEXT PRIMARY KEY,
+    title       TEXT NOT NULL,
+    link        TEXT NOT NULL,
+    published   TEXT NOT NULL DEFAULT '',
+    price       REAL,
+    shop        TEXT NOT NULL DEFAULT '',
+    feed        TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    first_seen  TEXT NOT NULL
+);
 """
 
 COLUMNS = (
@@ -80,6 +92,26 @@ class Storage:
             (category, category),
         ).fetchall()
         return [_to_offer(r) for r in rows]
+
+    def save_deals(self, deals: list[Deal]) -> int:
+        """Insert deals not seen before (by guid). Returns how many were new."""
+        before = self.db.total_changes
+        seen = now_iso()
+        self.db.executemany(
+            "INSERT OR IGNORE INTO deals (guid, title, link, published, price, shop, feed, description, first_seen)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [(d.guid, d.title, d.link, d.published, d.price, d.shop, d.feed, d.description, seen) for d in deals],
+        )
+        self.db.commit()
+        return self.db.total_changes - before
+
+    def deals_since(self, iso_time: str) -> list[Deal]:
+        rows = self.db.execute(
+            "SELECT * FROM deals WHERE COALESCE(NULLIF(published, ''), first_seen) >= ?"
+            " ORDER BY COALESCE(NULLIF(published, ''), first_seen) DESC",
+            (iso_time,),
+        ).fetchall()
+        return [Deal(**{k: r[k] for k in r.keys() if k != "first_seen"}) for r in rows]
 
     def close(self) -> None:
         self.db.close()
