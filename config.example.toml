@@ -10,6 +10,11 @@ opoznienie_s = 5
 prog_procent = 10
 # Plik bazy SQLite z historią cen.
 baza = "dane/ceny.db"
+# Czego szukać w gazetkach (polecenie `gazetki`). Wielkość liter i polskie znaki nie mają znaczenia.
+#   "gin"     – tylko całe słowo (nie złapie „Ginger ale”)
+#   "wódk*"   – słowa zaczynające się od „wódk” (wódka, wódki)
+# Pusta lista = pokaż wszystkie oferty.
+szukaj = ["whisk*", "wódk*", "gin", "rum"]
 
 # Każdy produkt to adres strony produktu w sklepie internetowym.
 # parser = "jsonld" działa ze stronami, które publikują dane schema.org (większość dużych e-sklepów).
@@ -28,3 +33,24 @@ kategoria = "tluszcze"
 url = "https://inny-sklep.example/p/plyn-do-naczyn-1l"
 sklep = "Sklep B"
 kategoria = "chemia"
+
+# Gazetki: strony z ofertą tygodnia sieci (polecenie `python -m koszyk gazetki`).
+# Wklej adres strony, na której sieć pokazuje promocje jako listę produktów
+# (otwórz ją w przeglądarce i skopiuj adres z paska). Nie wklejaj linku do PDF-a.
+# Usuń „#” przed blokiem, gdy wpiszesz adres.
+
+# [[gazetki]]
+# url = "https://..."
+# sklep = "Biedronka"
+
+# [[gazetki]]
+# url = "https://..."
+# sklep = "Lidl"
+
+# [[gazetki]]
+# url = "https://..."
+# sklep = "Stokrotka"
+
+# [[gazetki]]
+# url = "https://..."
+# sklep = "Żabka"

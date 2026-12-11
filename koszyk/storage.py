@@ -67,6 +67,20 @@ class Storage:
         args.append(limit)
         return [_to_offer(r) for r in self.db.execute(sql, args).fetchall()]
 
+    def latest_snapshot(self, category: str) -> list[Offer]:
+        """Everything saved by the most recent fetch of each page in a category."""
+        rows = self.db.execute(
+            """
+            SELECT p.* FROM prices p
+            JOIN (SELECT url, MAX(fetched_at) AS t FROM prices WHERE category = ? GROUP BY url) last
+              ON p.url = last.url AND p.fetched_at = last.t
+            WHERE p.category = ?
+            ORDER BY p.price
+            """,
+            (category, category),
+        ).fetchall()
+        return [_to_offer(r) for r in rows]
+
     def close(self) -> None:
         self.db.close()
 

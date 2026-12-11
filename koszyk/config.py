@@ -7,6 +7,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
+LEAFLET_CATEGORY = "gazetka"
+
+
 @dataclass
 class Product:
     url: str
@@ -22,6 +25,8 @@ class Settings:
     min_percent: float = 10.0
     database: str = "dane/ceny.db"
     products: list[Product] = field(default_factory=list)
+    leaflets: list[Product] = field(default_factory=list)  # [[gazetki]]: weekly offer pages
+    search: list[str] = field(default_factory=list)  # [ustawienia] szukaj
 
 
 def load(path: str | Path) -> Settings:
@@ -34,6 +39,7 @@ def load(path: str | Path) -> Settings:
         delay_s=float(s.get("opoznienie_s", Settings.delay_s)),
         min_percent=float(s.get("prog_procent", Settings.min_percent)),
         database=s.get("baza", Settings.database),
+        search=[str(x) for x in s.get("szukaj", [])],
     )
     for p in raw.get("produkty", []):
         settings.products.append(
@@ -42,6 +48,15 @@ def load(path: str | Path) -> Settings:
                 source=p.get("sklep", ""),
                 category=p.get("kategoria", ""),
                 parser=p.get("parser", "jsonld"),
+            )
+        )
+    for p in raw.get("gazetki", []):
+        settings.leaflets.append(
+            Product(
+                url=p["url"],
+                source=p.get("sklep", ""),
+                category=LEAFLET_CATEGORY,
+                parser=p.get("parser", "promo"),
             )
         )
     return settings
